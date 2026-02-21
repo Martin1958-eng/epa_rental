@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>租賃管理系統</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- 登入頁面：未登入不可進入系統 -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-box">
+            <h1>🏠 租賃管理系統</h1>
+            <p class="login-subtitle">請登入以使用系統</p>
+            <form id="loginForm" onsubmit="doLogin(event)">
+                <div class="form-group">
+                    <label>用戶名稱 *</label>
+                    <input type="text" id="loginUsername" required placeholder="請輸入用戶名">
+                </div>
+                <div class="form-group">
+                    <label>密碼 *</label>
+                    <input type="password" id="loginPassword" required placeholder="請輸入密碼">
+                </div>
+                <p id="loginError" class="login-error"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">登入</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="mainApp" class="container" style="display: none;">
+        <header>
+            <h1>🏠 租賃管理系統</h1>
+            <span class="user-info">使用者：<span id="currentUserName"></span> <button type="button" class="btn btn-logout" onclick="logout()">登出</button></span>
+            <nav class="tabs">
+                <button class="tab-btn active" data-tab="tenants">租客管理</button>
+                <button class="tab-btn" data-tab="owners">房東管理</button>
+                <button class="tab-btn" data-tab="rents">月租管理</button>
+                <button class="tab-btn" data-tab="users">用戶管理</button>
+                <button class="tab-btn" id="tabSystemMaintain" data-tab="maintain" style="display:none">系統維護</button>
+                <button class="tab-btn" id="tabCloud" data-tab="cloud" style="display:none">雲端</button>
+            </nav>
+        </header>
+
+        <!-- 租客管理區塊 -->
+        <section id="tenants" class="tab-content active">
+            <div class="section-header">
+                <h2>租客資訊</h2>
+                <button class="btn btn-primary" onclick="openTenantModal()">+ 新增租客</button>
+            </div>
+            <div class="table-container">
+                <table id="tenantsTable">
+                    <thead>
+                        <tr>
+                            <th>姓名</th>
+                            <th>電話</th>
+                            <th>租賃地址</th>
+                            <th>合約租期</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tenantsTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 房東管理區塊 -->
+        <section id="owners" class="tab-content">
+            <div class="section-header">
+                <h2>房東資訊</h2>
+                <button class="btn btn-primary" onclick="openOwnerModal()">+ 新增房東</button>
+            </div>
+            <div class="table-container">
+                <table id="ownersTable">
+                    <thead>
+                        <tr>
+                            <th>姓名</th>
+                            <th>電話</th>
+                            <th>身份證號</th>
+                            <th>銀行帳號</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ownersTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 月租管理區塊 -->
+        <section id="rents" class="tab-content">
+            <div class="section-header">
+                <h2>月租管理</h2>
+                <button class="btn btn-primary" onclick="openRentModal()">+ 新增月租記錄</button>
+            </div>
+            <div class="filter-bar">
+                <select id="monthFilter" onchange="filterRents()">
+                    <option value="">全部月份</option>
+                </select>
+                <select id="yearFilter" onchange="filterRents()">
+                    <option value="">全部年份</option>
+                </select>
+            </div>
+            <div class="table-container">
+                <table id="rentsTable">
+                    <thead>
+                        <tr>
+                            <th>租單編號</th>
+                            <th>租客姓名</th>
+                            <th>租賃地址</th>
+                            <th>租金金額</th>
+                            <th>租期（起～訖）</th>
+                            <th>繳費狀態</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rentsTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 用戶管理區塊 -->
+        <section id="users" class="tab-content">
+            <div class="section-header">
+                <h2>用戶管理</h2>
+                <button class="btn btn-primary" onclick="openUserModal()">+ 新增用戶</button>
+            </div>
+            <div class="table-container">
+                <table id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>用戶名稱</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 系統維護區塊（僅管理員可見：備份與還原） -->
+        <section id="maintain" class="tab-content">
+            <div class="maintain-section">
+                <h2>系統維護</h2>
+                <p class="maintain-desc">資料備份與還原僅供管理員使用，一般使用者不會看到此頁。</p>
+                <div class="maintain-actions">
+                    <button type="button" class="btn btn-primary" onclick="exportData()">📁 備份資料</button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📂 還原資料</button>
+                    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+                </div>
+                <p class="maintain-hint">備份：下載租客、房東、月租、用戶資料至 JSON 檔。還原：從備份檔覆蓋目前資料（請謹慎操作）。</p>
+            </div>
+        </section>
+
+        <!-- 雲端區塊：說明系統與雲端、他地連線的關係 -->
+        <section id="cloud" class="tab-content">
+            <div class="cloud-section">
+                <h2>☁️ 雲端與連線說明</h2>
+                <p class="cloud-desc">此頁說明「本機」與「雲端」的關係，以及如何讓<strong>另一地的人</strong>操作同一套系統。</p>
+
+                <div class="cloud-block">
+                    <h3>目前狀態：僅限這台電腦</h3>
+                    <p>現在系統在<strong>您的電腦</strong>上執行，所有資料（租客、房東、月租、用戶）存在<strong>這台瀏覽器</strong>的 localStorage 裡，所以只有在這台電腦、同一個瀏覽器才能看到與修改資料。</p>
+                </div>
+
+                <div class="cloud-block">
+                    <h3>若要讓「另一地的人」操作到雲端</h3>
+                    <p>需要兩件事：</p>
+                    <ol class="cloud-list">
+                        <li><strong>把系統放到雲端</strong>：將網頁（HTML/JS/CSS）上傳到網路上的主機（例如 GitHub Pages、Netlify、Vercel，或自己的伺服器），讓大家用<strong>同一個網址</strong>開啟系統。</li>
+                        <li><strong>資料也放在雲端</strong>：改用<strong>雲端資料庫 + 後端 API</strong>取代 localStorage，這樣不論是誰、在哪裡，只要登入同一個網址，讀寫的都是<strong>同一份資料</strong>。</li>
+                    </ol>
+                </div>
+
+                <div class="cloud-block">
+                    <h3>連線關係（系統 ↔ 您的電腦 ↔ 另一人）</h3>
+                    <div class="cloud-diagram">
+                        <p class="diagram-line"><span class="device">您的電腦</span> ←—— 網路 ——→ <span class="cloud-center">☁️ 雲端主機（網站 + 資料庫）</span> ←—— 網路 ——→ <span class="device">另一地的人的電腦</span></p>
+                    </div>
+                    <p>所有人透過瀏覽器打開<strong>同一個雲端網址</strong>，操作的是<strong>同一套系統、同一份資料</strong>；系統與您電腦的「連線」就是：您用瀏覽器連上雲端主機，主機再從雲端資料庫讀寫資料。</p>
+                </div>
+
+                <div class="cloud-block cloud-answer">
+                    <h3>❓ 另一地的人的電腦如何「取」資料？</h3>
+                    <p><strong>另一地的人不是從您的電腦取資料</strong>，而是從<strong>雲端主機</strong>取資料。</p>
+                    <ul class="cloud-list">
+                        <li>系統與資料（網站 + 資料庫）都放在<strong>雲端主機</strong>上，不在您個人電腦裡。</li>
+                        <li>您的電腦、另一地的人的電腦，都是<strong>各自連到雲端主機</strong>；兩邊不會直接連線，也不會互相讀取對方電腦。</li>
+                        <li>因此：另一地的人打開同一個雲端網址時，是向<strong>雲端主機</strong>要資料，看到的就是雲端上那一份共用的資料，與您看到的是同一份。</li>
+                    </ul>
+                    <p>總結：<strong>「取資料」的對象是雲端主機，不是您的電腦。</strong>只要把系統與資料庫都部署在雲端，任何人用該網址登入，都是從雲端主機取得、寫入同一份資料。</p>
+                </div>
+
+                <div class="cloud-block cloud-scenario">
+                    <h3>若系統已在雲端，但資料仍存在您個人電腦</h3>
+                    <p>另一地的人要<strong>透過網路存取您電腦裡的資料</strong>，有兩種做法：</p>
+                    <ol class="cloud-list">
+                        <li><strong>做法一（推薦）：把資料也搬到雲端</strong><br>
+                        在雲端主機加裝「後端 API + 資料庫」，把您電腦的資料（或用系統維護的備份檔）匯入雲端資料庫；雲端網頁改為向雲端 API 讀寫。這樣另一地的人打開雲端網址就是直接向雲端主機取資料，不必連到您電腦，穩定又簡單。</li>
+                        <li><strong>做法二：資料繼續放您電腦，讓網路能連到您電腦</strong><br>
+                        在您電腦上執行一個「後端服務」（例如 Node.js / Python API），把租客、房東、月租等資料透過 API 提供出去；雲端上的網頁改為呼叫<strong>您電腦的網址</strong>（例如 <code>https://您電腦的對外網址/api/...</code>）來讀寫資料。要做到這點，您電腦必須能從網際網路被連到：
+                        <ul style="margin-top:6px;">
+                            <li>方式 A：家裡/公司有固定 IP，在分享器設定<strong>埠口轉送</strong>（port forwarding）把某個 port 指到您電腦。</li>
+                            <li>方式 B：用<strong>隧道服務</strong>（如 ngrok、Cloudflare Tunnel）在您電腦跑一個小程式，會得到一組對外的網址，雲端網頁就連這組網址來存取您電腦的 API。</li>
+                        </ul>
+                        注意：您電腦必須<strong>開著</strong>且程式在跑，另一地的人才能連到；且您電腦暴露在網路上，需做好防火牆與資安設定。</li>
+                    </ol>
+                    <p class="cloud-summary"><strong>簡答：</strong>另一地的人透過網路「存取您電腦資料」= 讓雲端上的網頁去連一個「能拿到您電腦資料」的 API。那個 API 可以放在雲端（資料也搬上雲端，推薦），或放在您電腦上（需讓您電腦有對外網址且常開）。</p>
+                </div>
+
+                <div class="cloud-block cloud-note">
+                    <p>💡 若目前僅使用本機版，可先用「系統維護」的<strong>備份／還原</strong>在電腦間手動傳遞 JSON 備份檔；要多人即時共用同一份資料，則需部署雲端版並接上後端與資料庫。</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 用戶管理模態框 -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeUserModal()">&times;</span>
+            <h2 id="userModalTitle">新增用戶</h2>
+            <form id="userForm" onsubmit="saveUser(event)">
+                <input type="hidden" id="userId">
+                <div class="form-group">
+                    <label>用戶名稱 *</label>
+                    <input type="text" id="userUsername" required placeholder="請輸入用戶名">
+                </div>
+                <div class="form-group">
+                    <label>密碼 *</label>
+                    <input type="password" id="userPassword" required placeholder="請輸入密碼">
+                </div>
+                <div class="form-group" id="confirmPasswordGroup">
+                    <label>確認密碼 *</label>
+                    <input type="password" id="userPasswordConfirm" required placeholder="請再次輸入密碼">
+                </div>
+                <p id="userError" class="login-error"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">儲存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeUserModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 修改密碼模態框 -->
+    <div id="changePasswordModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeChangePasswordModal()">&times;</span>
+            <h2>修改密碼</h2>
+            <form id="changePasswordForm" onsubmit="changePassword(event)">
+                <input type="hidden" id="changePasswordUsername">
+                <div class="form-group">
+                    <label>舊密碼 *</label>
+                    <input type="password" id="oldPassword" required placeholder="請輸入舊密碼">
+                </div>
+                <div class="form-group">
+                    <label>新密碼 *</label>
+                    <input type="password" id="newPassword" required placeholder="請輸入新密碼">
+                </div>
+                <div class="form-group">
+                    <label>確認新密碼 *</label>
+                    <input type="password" id="newPasswordConfirm" required placeholder="請再次輸入新密碼">
+                </div>
+                <p id="changePasswordError" class="login-error"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">修改</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeChangePasswordModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 租單收據模態框 -->
+    <div id="receiptModal" class="modal">
+        <div class="modal-content receipt-modal">
+            <span class="close" onclick="closeReceiptModal()">&times;</span>
+            <h2>租單收據</h2>
+            <div id="receiptContent" class="receipt-content">
+                <!-- 收據內容將在這裡動態生成 -->
+            </div>
+            <div class="form-group">
+                <label>收據日期 *</label>
+                <input type="date" id="receiptDate" required>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-primary" onclick="printReceipt()">列印</button>
+                <button type="button" class="btn btn-secondary" onclick="closeReceiptModal()">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 租客表單模態框 -->
+    <div id="tenantModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeTenantModal()">&times;</span>
+            <h2>租客資訊</h2>
+            <form id="tenantForm" onsubmit="saveTenant(event)">
+                <input type="hidden" id="tenantId">
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" id="tenantName" required>
+                </div>
+                <div class="form-group">
+                    <label>電話 *</label>
+                    <input type="tel" id="tenantPhone" required>
+                </div>
+                <div class="form-group">
+                    <label>身份證號 *</label>
+                    <input type="text" id="tenantIdCard" required>
+                </div>
+                <div class="form-group">
+                    <label>租賃地址 *</label>
+                    <input type="text" id="tenantAddress" required>
+                </div>
+                <div class="form-group">
+                    <label>合約開始日期</label>
+                    <input type="date" id="tenantContractStart" placeholder="租約開始日">
+                </div>
+                <div class="form-group">
+                    <label>合約結束日期</label>
+                    <input type="date" id="tenantContractEnd" placeholder="租約結束日">
+                </div>
+                <div class="form-group">
+                    <label>入住日期</label>
+                    <input type="date" id="tenantMoveInDate">
+                </div>
+                <div class="form-group">
+                    <label>WeChat</label>
+                    <input type="text" id="tenantWechat" placeholder="微信號">
+                </div>
+                <div class="form-group">
+                    <label>WhatsApp</label>
+                    <input type="text" id="tenantWhatsapp" placeholder="WhatsApp 號碼">
+                </div>
+                <div class="form-group">
+                    <label>備註</label>
+                    <textarea id="tenantRemarks" rows="3" placeholder="備註訊息"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>付款方式</label>
+                    <select id="tenantPaymentMethod">
+                        <option value="">請選擇</option>
+                        <option value="現金">現金</option>
+                        <option value="轉帳">轉帳</option>
+                        <option value="支票">支票</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>押金 (按金)</label>
+                    <input type="number" id="tenantDeposit" min="0" step="100" placeholder="金額">
+                </div>
+                <div class="form-group">
+                    <label>月租金額</label>
+                    <input type="number" id="tenantMonthlyRent" min="0" step="100" placeholder="每月租金">
+                    <small style="color: #666; font-size: 12px;">設定後可自動生成月租記錄</small>
+                </div>
+               
+                <div class="form-group">
+                    <label>租約文件 (PDF)</label>
+                    <input type="file" id="tenantLeaseFile" accept=".pdf" onchange="handleFileUpload('tenantLeaseFile', 'tenantLease')">
+                    <input type="hidden" id="tenantLease">
+                    <div id="tenantLeaseFileName" class="file-name"></div>
+                </div>
+                <div class="form-group">
+                    <label>印花稅文件 (PDF)</label>
+                    <input type="file" id="tenantStampDutyFile" accept=".pdf" onchange="handleFileUpload('tenantStampDutyFile', 'tenantStampDuty')">
+                    <input type="hidden" id="tenantStampDuty">
+                    <div id="tenantStampDutyFileName" class="file-name"></div>
+                </div>
+                <div class="form-group">
+                    <label>證明文件 (PDF)</label>
+                    <input type="file" id="tenantProofFile" accept=".pdf" onchange="handleFileUpload('tenantProofFile', 'tenantProof')">
+                    <input type="hidden" id="tenantProof">
+                    <div id="tenantProofFileName" class="file-name"></div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">儲存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeTenantModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 房東表單模態框 -->
+    <div id="ownerModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeOwnerModal()">&times;</span>
+            <h2>房東資訊</h2>
+            <form id="ownerForm" onsubmit="saveOwner(event)">
+                <input type="hidden" id="ownerId">
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" id="ownerName" required>
+                </div>
+                <div class="form-group">
+                    <label>電話 *</label>
+                    <input type="tel" id="ownerPhone" required>
+                </div>
+                <div class="form-group">
+                    <label>身份證號 *</label>
+                    <input type="text" id="ownerIdCard" required>
+                </div>
+                <div class="form-group">
+                    <label>銀行帳號</label>
+                    <input type="text" id="ownerBankAccount">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">儲存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeOwnerModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 月租表單模態框 -->
+    <div id="rentModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeRentModal()">&times;</span>
+            <h2>租單記錄</h2>
+            <form id="rentForm" onsubmit="saveRent(event)">
+                <input type="hidden" id="rentId">
+                
+                <!-- 租客資訊區塊 -->
+                <div class="form-section">
+                    <h3>租客資訊</h3>
+                    <div class="form-group">
+                        <label>租單編號</label>
+                        <input type="text" id="rentReceiptNo" maxlength="6" pattern="[0-9]*" placeholder="6 位數字，留空自動產生" title="6 位數字">
+                        <small style="color: #666; font-size: 12px;">6 位數字，新增時留空將自動產生</small>
+                    </div>
+                    <div class="form-group">
+                        <label>租客 *</label>
+                        <select id="rentTenantId" required onchange="onRentTenantChange()">
+                            <option value="">請選擇租客</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>租賃地址</label>
+                        <div id="rentAddressDisplay" class="readonly-field">—</div>
+                    </div>
+                    <div class="form-group">
+                        <label>租金金額 *</label>
+                        <input type="number" id="rentAmount" min="0" step="100" required placeholder="選租客後可自動帶出">
+                    </div>
+                    <div class="form-group">
+                        <label>租期開始日期 *</label>
+                        <input type="date" id="rentPeriodStart" required>
+                        <small style="color: #666; font-size: 12px;">可點擊「自動計算租期」按鈕自動填入</small>
+                    </div>
+                    <div class="form-group">
+                        <label>租期結束日期 *</label>
+                        <input type="date" id="rentPeriodEnd" required>
+                    </div>
+                    <div class="form-group">
+                        <label>付款方式</label>
+                        <select id="rentPaymentMethod">
+                            <option value="">請選擇</option>
+                            <option value="現金">現金</option>
+                            <option value="轉帳">轉帳</option>
+                            <option value="支票">支票</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>繳費狀態 *</label>
+                        <select id="rentStatus" required>
+                            <option value="已繳">已繳</option>
+                            <option value="未繳">未繳</option>
+                            <option value="逾期">逾期</option>
+                        </select>
+                    </div>                  
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">儲存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeRentModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
